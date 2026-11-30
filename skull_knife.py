@@ -25,14 +25,14 @@ MAPS = {
     "Open Yard": dict(arena=70, cover=20, seed=4242),
 }
 
-RED = color.rgb(155, 44, 44)
-RED_HIT = color.rgb(255, 176, 176)
-SKIN = color.rgb(232, 220, 196)
-GUN_COL = color.rgb(29, 31, 36)
-STEEL = color.rgb(201, 209, 217)
-WOOD = color.rgb(58, 42, 26)
-WALL_COL = color.rgb(58, 63, 74)
-COVER_COLS = [color.rgb(90, 74, 58), color.rgb(74, 90, 74), color.rgb(74, 74, 94), color.rgb(106, 82, 64)]
+RED = color.rgb32(155, 44, 44)
+RED_HIT = color.rgb32(255, 176, 176)
+SKIN = color.rgb32(232, 220, 196)
+GUN_COL = color.rgb32(29, 31, 36)
+STEEL = color.rgb32(201, 209, 217)
+WOOD = color.rgb32(58, 42, 26)
+WALL_COL = color.rgb32(58, 63, 74)
+COVER_COLS = [color.rgb32(90, 74, 58), color.rgb32(74, 90, 74), color.rgb32(74, 74, 94), color.rgb32(106, 82, 64)]
 
 
 def base_dir():
@@ -67,8 +67,10 @@ def save_best(score):
 
 
 app = Ursina(title=TITLE)
-window.color = color.rgb(11, 13, 18)
+window.color = color.rgb32(11, 13, 18)
 window.fps_counter.enabled = False
+window.entity_counter.enabled = False
+window.collider_counter.enabled = False
 window.exit_button.visible = False
 
 # ---------- sound ----------
@@ -120,7 +122,7 @@ def build_map(name):
     COVER.clear()
     # 1 m thick floor (top at y=0): a thin collider lets a player fall through on a slow frame
     add(Entity(model='cube', position=(0, -0.5, 0), scale=(ARENA * 2, 1, ARENA * 2),
-               color=color.rgb(43, 47, 56), collider='box'))
+               color=color.rgb32(43, 47, 56), collider='box'))
     block(0, -ARENA, ARENA * 2, 1, 4, WALL_COL)
     block(0, ARENA, ARENA * 2, 1, 4, WALL_COL)
     block(-ARENA, 0, 1, ARENA * 2, 4, WALL_COL)
@@ -206,7 +208,7 @@ hud_score = Text(parent=hud, text='', origin=(-.5, .5), position=window.top_left
 hud_wave = Text(parent=hud, text='', origin=(.5, .5), position=window.top_right + Vec2(-0.03, -0.03), scale=1.5)
 crosshair = Text(parent=hud, text='+', origin=(0, 0), scale=2, color=color.white)
 msg = Text(parent=hud, text='', origin=(0, 0), position=Vec2(0, 0.18), scale=2.2)
-flash = Entity(parent=hud, model='quad', scale=(4, 2), color=color.rgba(200, 0, 0, 0))
+flash = Entity(parent=hud, model='quad', scale=(4, 2), color=color.rgba32(200, 0, 0, 0))
 
 
 def say(text, secs=1.2):
@@ -216,7 +218,7 @@ def say(text, secs=1.2):
 
 # ---------- screens ----------
 def make_screen():
-    return Entity(parent=camera.ui, model='quad', color=color.rgba(0, 0, 0, 200), scale=(4, 2),
+    return Entity(parent=camera.ui, model='quad', color=color.rgba32(0, 0, 0, 200), scale=(4, 2),
                   enabled=False)
 
 
@@ -224,15 +226,14 @@ menu_screen = make_screen()
 pause_screen = make_screen()
 over_screen = make_screen()
 
-Text(parent=menu_screen, text=TITLE.upper(), origin=(0, 0), y=0.36, scale=3.2)
-menu_best = Text(parent=menu_screen, text='', origin=(0, 0), y=0.24, scale=1.4)
-Text(parent=menu_screen, text='Choose a map', origin=(0, 0), y=0.14, scale=1.4)
+Text(parent=menu_screen, text=TITLE.upper(), origin=(0, 0), y=0.22, scale=1.6)
+menu_best = Text(parent=menu_screen, text='', origin=(0, 0), y=0.12, scale=1.0)
 for i, map_name in enumerate(MAPS):
-    Button(parent=menu_screen, text=map_name, scale=(0.5, 0.09), y=0.02 - i * 0.12,
+    Button(parent=menu_screen, text=map_name, scale=(0.5, 0.08), y=0.02 - i * 0.1,
            on_click=lambda n=map_name: start_game(n))
-Button(parent=menu_screen, text='Quit', scale=(0.5, 0.09), y=0.02 - len(MAPS) * 0.12,
-       color=color.rgb(90, 40, 40), on_click=application.quit)
-Text(parent=menu_screen, origin=(0, 0), y=-0.42, scale=1.1,
+Button(parent=menu_screen, text='Quit', scale=(0.5, 0.08), y=0.02 - len(MAPS) * 0.1,
+       color=color.rgb32(90, 40, 40), on_click=application.quit)
+Text(parent=menu_screen, origin=(0, 0), y=-0.30, scale=0.8,
      text='WASD move  |  Mouse look  |  Shift sprint  |  Space jump\n'
           'Left click fire (hold)  |  Right click knife  |  1 gun  2 knife  |  R reload  |  Esc pause')
 
@@ -342,7 +343,7 @@ def set_weapon(w):
         p.enabled = (w == 'knife')
 
 
-def tracer(a, b, col=color.rgb(255, 210, 122)):
+def tracer(a, b, col=color.rgb32(255, 210, 122)):
     d = b - a
     length = d.length()
     if length < 0.01:
@@ -502,7 +503,7 @@ class Enemy:
         self.shoot_cd -= dt
         if sees and dist < 35 and self.shoot_cd <= 0:
             self.shoot_cd = self.shoot_cooldown + random.random() * 0.8
-            tracer(head_pos, eye, color.rgb(255, 107, 107))
+            tracer(head_pos, eye, color.rgb32(255, 107, 107))
             play('enemy_shot', 0.5)
             if random.random() < 0.55:
                 hurt_player(8)
@@ -572,7 +573,7 @@ def update():
         crosshair.color = color.red if P['hit_t'] > 0 else color.white
 
         P['flash'] = max(0.0, P['flash'] - dt)
-        flash.color = color.rgba(200, 0, 0, int(160 * P['flash'] / 0.35))
+        flash.color = color.rgba32(200, 0, 0, int(160 * P['flash'] / 0.35))
 
         P['msg_t'] = max(0.0, P['msg_t'] - dt)
         if P['msg_t'] == 0:
