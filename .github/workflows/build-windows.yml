@@ -23,7 +23,7 @@ jobs:
       - name: Build executable
         run: >
           pyinstaller --noconfirm --onedir --name SkullKnife
-          --collect-all ursina --collect-all panda3d skull_knife.py
+          --collect-all ursina --collect-all panda3d --add-data "assets;assets" skull_knife.py
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
